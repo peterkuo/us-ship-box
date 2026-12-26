@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="US shipping dimensional weight checker (UPS, FedEx, USPS ÷139/166) and USPS Priority Mail Flat Rate box fit calculator. 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DIM Weight Checker — USPS / UPS / FedEx">
+  <meta property="og:description" content="Detect carrier DIM weight surcharges (139/166) and check if your item fits USPS Priority Mail Flat Rate boxes. Works 100% offline.">
+  <title>DIM Weight Checker</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title-wrap">
+        <strong dir="ltr">DIM Weight Checker</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Sources" aria-haspopup="dialog">?</button>
+    </header>
+
+    <section class="card inputs-card" aria-label="Package dimensions and weight">
+      <div class="card-head">
+        <span class="eyebrow">US Carriers · Inches &amp; Pounds</span>
+        <div class="presets">
+          <button id="presetTrap" type="button" class="pill-btn" data-text="presetDimTrap">14×10×8 · 3 lb</button>
+          <button id="presetFit" type="button" class="pill-btn" data-text="presetMedium">10×8×4 · 5 lb</button>
+          <button id="clearBtn" type="button" class="pill-btn neutral" data-text="clear">Clear</button>
+        </div>
+      </div>
+
+      <div class="dims-grid">
+        <label class="field" for="dimL">
+          <span>Length (in)</span>
+          <input id="dimL" type="number" inputmode="decimal" min="0.1" max="150" step="0.1" placeholder="14">
+        </label>
+        <label class="field" for="dimW">
+          <span>Width (in)</span>
+          <input id="dimW" type="number" inputmode="decimal" min="0.1" max="150" step="0.1" placeholder="10">
+        </label>
+        <label class="field" for="dimH">
+          <span>Height (in)</span>
+          <input id="dimH" type="number" inputmode="decimal" min="0.1" max="150" step="0.1" placeholder="8">
+        </label>
+      </div>
+
+      <div class="weight-row">
+        <label class="field weight-field" for="weightLb">
+          <span>Actual Weight (lb)</span>
+          <input id="weightLb" type="number" inputmode="decimal" min="0" max="150" step="0.1" placeholder="3">
+        </label>
+        <div class="divisor-wrap">
+          <span class="field-label">DIM Divisor</span>
+          <div class="segmented" role="group" aria-label="DIM Divisor">
+            <button id="div139" type="button" aria-pressed="true">÷139 Commercial</button>
+            <button id="div166" type="button" aria-pressed="false">÷166 Retail</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card verdict-card" aria-label="Dimensional weight result" aria-live="polite">
+      <div class="verdict-top">
+        <div>
+          <span class="eyebrow">Billable Weight</span>
+          <output id="billableOut" dir="ltr">—</output>
+          <p id="billableSub" class="subline">Enter box inches and actual pounds.</p>
+        </div>
+        <div class="verdict-right">
+          <span id="surchargeBadge" class="status-pill neutral">Waiting for input</span>
+          <button id="shareBtn" type="button" class="share-btn" data-text="share">Share Summary</button>
+        </div>
+      </div>
+
+      <div class="metrics-strip" dir="ltr">
+        <div class="metric">
+          <span>Rounded Box</span>
+          <strong id="roundedOut">—</strong>
+        </div>
+        <div class="metric">
+          <span>Cubic Size</span>
+          <strong id="volumeOut">—</strong>
+        </div>
+        <div class="metric">
+          <span>USPS 1,728 in³</span>
+          <strong id="uspsRuleOut">—</strong>
+        </div>
+      </div>
+
+      <div class="carrier-grid" dir="ltr">
+        <div class="carrier-row">
+          <span>UPS / FedEx Commercial (÷139)</span>
+          <strong id="upsFedexOut">—</strong>
+        </div>
+        <div class="carrier-row">
+          <span>UPS Retail Counter (÷166)</span>
+          <strong id="upsRetailOut">—</strong>
+        </div>
+        <div class="carrier-row">
+          <span>USPS Priority / Ground</span>
+          <strong id="uspsOut">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card flatrate-card" aria-label="USPS Priority Mail Flat Rate box fit">
+      <div class="flatrate-head">
+        <h2>USPS Priority Mail Flat Rate Fit</h2>
+        <span class="muted-note">Inside dims · ≤ 70 lb domestic</span>
+      </div>
+      <ul id="flatRateList" class="flatrate-list"></ul>
+    </section>
+
+    <p class="disclaimer" role="note">
+      <strong>Local estimate only — not official carrier billing or legal/tax advice.</strong>
+      Based on US carrier rules (2026 USPS DMM / Notice 123 Oct 2026 peak reference, 1,728 in³ USPS threshold, UPS/FedEx ÷139 commercial &amp; ÷166 retail divisors, rounded up to whole inch and pound). Verify final rates before buying labels.
+    </p>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Sources</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-section">
+      <p><strong>1. Carrier DIM Rounding:</strong> USPS, UPS, and FedEx round every fractional outer inch <strong>up</strong> to the next whole inch, then round the resulting DIM weight (L×W×H ÷ divisor) <strong>up</strong> to the next whole pound.</p>
+      <p><strong>2. Divisors (139 vs 166):</strong> <strong>139</strong> applies to FedEx, UPS Commercial/online labels, and USPS packages over 1 cu ft. <strong>166</strong> applies to UPS Retail counter rates and non-rectangular USPS parcels.</p>
+      <p><strong>3. USPS 1,728 in³ Rule:</strong> Packages at or under <strong>1,728 cubic inches</strong> (12×12×12 in = 1 cu ft) are <strong>exempt</strong> from USPS DIM pricing and bill by actual weight.</p>
+      <p><strong>4. Flat Rate Check:</strong> Item dimensions are tested across all 3D rotations against official USPS <strong>inside</strong> box dimensions (≤ 70 lb domestic). Flaps must close naturally without bulging. Padded Envelope fit is approximate for soft items up to ~1.5" thick.</p>
+      <p><strong>5. Share Links:</strong> Tapping <strong>Share Summary</strong> copies a plain-text breakdown and deep link (<code>#l=…&amp;w=…&amp;h=…&amp;wt=…&amp;div=…</code>). All calculations stay 100% on your device.</p>
+      <p class="help-disclaimer"><strong>Disclaimer &amp; Sources:</strong> For local estimation only; not official carrier quotes or legal/tax advice. Sources: USPS Domestic Mail Manual (DMM), USPS Notice 123 (Oct 2026–Jan 2027 Priority Mail Flat Rate reference), UPS &amp; FedEx published dimensional weight standards.</p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="us-ship-box.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=us-ship-box&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastUndo" type="button" hidden>Undo</button>
+  </div>
+</body>
+</html>

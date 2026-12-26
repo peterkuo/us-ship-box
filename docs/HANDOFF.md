@@ -30,5 +30,15 @@ node ../webapp-kit/tools/stability-smoke.mjs us-ship-box
 ## GitHub 儲存庫與公開清單狀態
 
 - 遠端儲存庫：`https://github.com/peterkuo/us-ship-box`（Public）
-- 正式 Pages 網址：`https://peterkuo.github.io/us-ship-box/`
-- 備註：本機 `gh` OAuth token 權限範圍為 `gist, read:org, repo`（不含 `workflow` scope），故首次推送未包含 `.github/workflows/verify.yml`；已於本機完整通過 `verify.mjs`、`stability-lint.mjs`、`stability-smoke.mjs` 與手機 Hit-Test，後續若需啟用 GitHub Actions 可於本機 `gh auth refresh -s workflow` 後補回。
+- 正式 Pages 網址：`https://peterkuo.github.io/us-ship-box/`（GitHub API 確認 `d69d8a7` 部署 `state: success`, `status: built`；註：本機執行環境直連 `peterkuo.github.io` 逾時，尚未從本機外部 HTTP 實抓驗證）
+- `webApps` 公開清單投遞：已透過 `publish-app.mjs us-ship-box --publish --queue` 投遞佇列（待公關批次 `flush` 補登 `data-region="US"` 與 `Beta` 標籤）
+- `catalog.local`：已登記 `us-ship-box`（`DIM Weight Checker`）
+- 備註：本機 `gh` OAuth token 權限範圍為 `gist, read:org, repo`（不含 `workflow` scope），故未推 `.github/workflows/verify.yml`。
+
+## 已測項目與結果
+
+- `node tools/prepare-preview.mjs`：PASS（`v001`，`offline.html` 同步重建）
+- `node --test tools/verify.mjs`：PASS（19/19 tests，含 DIM 進位/139/166/1,728 in³ 與 5 款 Flat Rate 3D 旋轉單元測試）
+- `node ../webapp-kit/tools/stability-lint.mjs us-ship-box --strict`：PASS（0 error, 0 warn）
+- `node ../webapp-kit/tools/stability-smoke.mjs us-ship-box`：PASS（5/5 gates）
+- 手機 `390×844` Hit-Test 與 `file://` `offline.html` 實開互動：PASS（0 overflow、0 遮擋、所有按鈕 ≥ 44×44px）

@@ -23,6 +23,7 @@
   :root { --top-gap: 24px; }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
@@ -451,6 +452,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   pointer-events: none;
   transition: opacity 0.18s ease;
 }
+#toast:not(:popover-open):not(.show) { display: none; }
 #toast:popover-open, #toast.show { opacity: 1; pointer-events: auto; }
 #toastUndo {
   min-height: var(--tap-min);

@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="US shipping dimensional weight checker (UPS, FedEx, USPS ÷139/166) and USPS Priority Mail Flat Rate box fit calculator. 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DIM Weight Checker — USPS / UPS / FedEx">
+  <meta property="og:description" content="Detect carrier DIM weight surcharges (139/166) and check if your item fits USPS Priority Mail Flat Rate boxes. Works 100% offline.">
+  <title>DIM Weight Checker</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --ink-soft: #5c685f;
+  --accent: #345747;
+  --accent-soft: #e9f0ec;
+  --warn: #9e3f28;
+  --warn-soft: #f9ece8;
+  --line: #dfdfd4;
+  --btn: #e7e6dc;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 5svh, 64px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 24px; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(18px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+main {
+  width: min(100%, 44rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.title-wrap strong {
+  font-size: 1.12rem;
+  letter-spacing: -0.01em;
+}
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.byline {
+  opacity: 0.85;
+}
+button, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--btn);
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-decoration: none;
+}
+button:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid #246454; outline-offset: 2px; }
+
+#help {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card-head, .flatrate-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.eyebrow, .muted-note {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+.muted-note {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pill-btn {
+  min-height: 38px;
+  min-width: 44px;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.pill-btn.neutral {
+  color: var(--ink-soft);
+}
+@media (max-width: 600px) {
+  .pill-btn { min-height: 44px; padding: 8px 12px; }
+}
+
+.dims-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.weight-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 10px;
+  align-items: end;
+}
+@media (max-width: 560px) {
+  .weight-row { grid-template-columns: 1fr; }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.field span, .field-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 600 1.08rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.field input:focus {
+  background: var(--surface);
+  border-color: var(--accent);
+}
+.divisor-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 3px;
+  border-radius: 12px;
+}
+.segmented button {
+  min-height: var(--tap-min);
+  padding: 6px 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: transparent;
+  color: var(--ink-soft);
+  border-radius: 9px;
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.verdict-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+#billableOut {
+  display: block;
+  font: 700 clamp(2rem, 6vw, 2.75rem)/1.1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+  min-height: 1.15em;
+}
+.subline {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.verdict-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .verdict-right {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.status-pill.ok { background: var(--accent-soft); color: var(--accent); }
+.status-pill.warn { background: var(--warn-soft); color: var(--warn); }
+.status-pill.neutral { background: var(--bg); color: var(--ink-soft); border: 1px solid var(--line); }
+
+.share-btn {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 8px 14px;
+}
+
+.metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 480px) {
+  .metrics-strip { grid-template-columns: 1fr; gap: 6px; }
+}
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.metric span {
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+.metric strong {
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.carrier-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.carrier-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+.carrier-row span { color: var(--ink-soft); }
+.carrier-row strong { font-variant-numeric: tabular-nums; text-align: right; }
+
+.flatrate-head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.flatrate-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.flatrate-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.flatrate-item.recommended {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.flatrate-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.flatrate-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.flatrate-dims {
+  font-size: 0.79rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.fit-badge {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fit-badge.fits { background: var(--accent); color: #fff; }
+.fit-badge.fits-alt { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); }
+.fit-badge.no-fit { background: var(--surface); color: var(--ink-soft); border: 1px solid var(--line); }
+
+.disclaimer {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+dialog h2 { margin: 0; font-size: 1.2rem; }
+dialog h3 { margin-bottom: 0.25rem; }
+dialog p { margin-top: 0.25rem; }
+.help-section {
+  margin-block: 0.75rem 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+.help-section p { margin: 0 0 0.55rem; }
+.help-disclaimer {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  margin-bottom: 0;
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: 0.92rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--btn); overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+#offline { overflow-wrap: anywhere; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--btn); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 24rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px #0003;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; pointer-events: auto; }
+#toastUndo {
+  min-height: var(--tap-min);
+  min-width: 44px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+#toastUndo[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title-wrap">
+        <strong dir="ltr">DIM Weight Checker</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Sources" aria-haspopup="dialog">?</button>
+    </header>
+
+    <section class="card inputs-card" aria-label="Package dimensions and weight">
+      <div class="card-head">
+        <span class="eyebrow">US Carriers · Inches &amp; Pounds</span>
+        <div class="presets">
+          <button id="presetTrap" type="button" class="pill-btn" data-text="presetDimTrap">14×10×8 · 3 lb</button>
+          <button id="presetFit" type="button" class="pill-btn" data-text="presetMedium">10×8×4 · 5 lb</button>
+          <button id="clearBtn" type="button" class="pill-btn neutral" data-text="clear">Clear</button>
+        </div>
+      </div>
+
+      <div class="dims-grid">
+        <label class="field" for="dimL">
+          <span>Length (in)</span>
+          <input id="dimL" type="number" inputmode="decimal" min="0.1" max="150" step="0.1" placeholder="14">
+        </label>
+        <label class="field" for="dimW">
+          <span>Width (in)</span>
+          <input id="dimW" type="number" inputmode="decimal" min="0.1" max="150" step="0.1" placeholder="10">
+        </label>
+        <label class="field" for="dimH">
+          <span>Height (in)</span>
+          <input id="dimH" type="number" inputmode="decimal" min="0.1" max="150" step="0.1" placeholder="8">
+        </label>
+      </div>
+
+      <div class="weight-row">
+        <label class="field weight-field" for="weightLb">
+          <span>Actual Weight (lb)</span>
+          <input id="weightLb" type="number" inputmode="decimal" min="0" max="150" step="0.1" placeholder="3">
+        </label>
+        <div class="divisor-wrap">
+          <span class="field-label">DIM Divisor</span>
+          <div class="segmented" role="group" aria-label="DIM Divisor">
+            <button id="div139" type="button" aria-pressed="true">÷139 Commercial</button>
+            <button id="div166" type="button" aria-pressed="false">÷166 Retail</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card verdict-card" aria-label="Dimensional weight result" aria-live="polite">
+      <div class="verdict-top">
+        <div>
+          <span class="eyebrow">Billable Weight</span>
+          <output id="billableOut" dir="ltr">—</output>
+          <p id="billableSub" class="subline">Enter box inches and actual pounds.</p>
+        </div>
+        <div class="verdict-right">
+          <span id="surchargeBadge" class="status-pill neutral">Waiting for input</span>
+          <button id="shareBtn" type="button" class="share-btn" data-text="share">Share Summary</button>
+        </div>
+      </div>
+
+      <div class="metrics-strip" dir="ltr">
+        <div class="metric">
+          <span>Rounded Box</span>
+          <strong id="roundedOut">—</strong>
+        </div>
+        <div class="metric">
+          <span>Cubic Size</span>
+          <strong id="volumeOut">—</strong>
+        </div>
+        <div class="metric">
+          <span>USPS 1,728 in³</span>
+          <strong id="uspsRuleOut">—</strong>
+        </div>
+      </div>
+
+      <div class="carrier-grid" dir="ltr">
+        <div class="carrier-row">
+          <span>UPS / FedEx Commercial (÷139)</span>
+          <strong id="upsFedexOut">—</strong>
+        </div>
+        <div class="carrier-row">
+          <span>UPS Retail Counter (÷166)</span>
+          <strong id="upsRetailOut">—</strong>
+        </div>
+        <div class="carrier-row">
+          <span>USPS Priority / Ground</span>
+          <strong id="uspsOut">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card flatrate-card" aria-label="USPS Priority Mail Flat Rate box fit">
+      <div class="flatrate-head">
+        <h2>USPS Priority Mail Flat Rate Fit</h2>
+        <span class="muted-note">Inside dims · ≤ 70 lb domestic</span>
+      </div>
+      <ul id="flatRateList" class="flatrate-list"></ul>
+    </section>
+
+    <p class="disclaimer" role="note">
+      <strong>Local estimate only — not official carrier billing or legal/tax advice.</strong>
+      Based on US carrier rules (2026 USPS DMM / Notice 123 Oct 2026 peak reference, 1,728 in³ USPS threshold, UPS/FedEx ÷139 commercial &amp; ÷166 retail divisors, rounded up to whole inch and pound). Verify final rates before buying labels.
+    </p>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Sources</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-section">
+      <p><strong>1. Carrier DIM Rounding:</strong> USPS, UPS, and FedEx round every fractional outer inch <strong>up</strong> to the next whole inch, then round the resulting DIM weight (L×W×H ÷ divisor) <strong>up</strong> to the next whole pound.</p>
+      <p><strong>2. Divisors (139 vs 166):</strong> <strong>139</strong> applies to FedEx, UPS Commercial/online labels, and USPS packages over 1 cu ft. <strong>166</strong> applies to UPS Retail counter rates and non-rectangular USPS parcels.</p>
+      <p><strong>3. USPS 1,728 in³ Rule:</strong> Packages at or under <strong>1,728 cubic inches</strong> (12×12×12 in = 1 cu ft) are <strong>exempt</strong> from USPS DIM pricing and bill by actual weight.</p>
+      <p><strong>4. Flat Rate Check:</strong> Item dimensions are tested across all 3D rotations against official USPS <strong>inside</strong> box dimensions (≤ 70 lb domestic). Flaps must close naturally without bulging. Padded Envelope fit is approximate for soft items up to ~1.5" thick.</p>
+      <p><strong>5. Share Links:</strong> Tapping <strong>Share Summary</strong> copies a plain-text breakdown and deep link (<code>#l=…&amp;w=…&amp;h=…&amp;wt=…&amp;div=…</code>). All calculations stay 100% on your device.</p>
+      <p class="help-disclaimer"><strong>Disclaimer &amp; Sources:</strong> For local estimation only; not official carrier quotes or legal/tax advice. Sources: USPS Domestic Mail Manual (DMM), USPS Notice 123 (Oct 2026–Jan 2027 Priority Mail Flat Rate reference), UPS &amp; FedEx published dimensional weight standards.</p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=us-ship-box&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastUndo" type="button" hidden>Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  en: {
+    name: 'English (US)',
+    title: 'DIM Weight Checker',
+    pastTitle: 'Version history',
+    pastCurrent: 'Current version',
+    pastHint: 'Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.',
+    openPast: 'Open',
+    savePast: 'Download',
+    pastAll: 'Show all versions',
+    pastLoading: 'Loading…',
+    pastEmpty: 'No earlier versions available.',
+    pastUnavailable: 'Connect to the internet and reopen version history to retry.',
+    language: 'Language',
+    auto: 'Automatic',
+    help: 'Help & Sources',
+    close: 'Close',
+    installApple: 'In Safari, tap Share → Add to Home Screen → Add.',
+    installAndroid: 'In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.',
+    download: 'Download offline HTML',
+    browserUpdates: 'Your browser checks for updates when you open this page.',
+    updates: 'To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.',
+    downloadHelp: 'Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.',
+    fixedVersion: 'The HTML file never updates itself, even online. Download it again for a newer version.',
+    author: 'TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.',
+    feedback: 'Report issue / suggestion / wish',
+    clear: 'Clear',
+    checkUpdate: 'Check for updates and install',
+    checking: 'Checking…',
+    latest: 'Already up to date.',
+    updated: 'Update saved. It will apply next time you open the app.',
+    updateFailed: 'Update failed. Try again when online.',
+    share: 'Share Summary',
+    copied: 'Summary copied to clipboard.',
+    cleared: 'Inputs cleared.',
+    undo: 'Undo',
+    presetDimTrap: '14×10×8 · 3 lb',
+    presetMedium: '10×8×4 · 5 lb'
+  }
+};
+
+function matchLanguage(code) {
+  if (!code) return null;
+  return String(code).trim().toLowerCase().startsWith('en') ? 'en' : null;
+}
+
+function detectLanguage() {
+  return 'en';
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { messages, matchLanguage, detectLanguage };
+}
+</script>
+<script>
+'use strict';
+
+(function (root) {
+  const USPS_DIM_THRESHOLD_CU_IN = 1728;
+  const FLAT_RATE_MAX_LB = 70;
+
+  // Official USPS Priority Mail Flat Rate domestic containers (2026 Notice 123).
+  // Rigid boxes use exact interior dimensions (inches); Padded Envelope uses
+  // outer dimensions with an approximate 1.5" gusset/flap-closure check.
+  const FLAT_RATE_CONTAINERS = Object.freeze([
+    Object.freeze({
+      id: 'small-box',
+      name: 'Small Flat Rate Box',
+      shortName: 'Small Box',
+      dims: [8.625, 5.375, 1.625],
+      dimLabel: '8-5/8" × 5-3/8" × 1-5/8"',
+      kind: 'rigid',
+      retailPrice: 14.65,
+      commercialPrice: 12.95
+    }),
+    Object.freeze({
+      id: 'padded-env',
+      name: 'Padded Flat Rate Envelope',
+      shortName: 'Padded Env.',
+      dims: [12.5, 9.5, 1.5],
+      dimLabel: '12-1/2" × 9-1/2" (soft, ~1.5" max)',
+      kind: 'envelope',
+      retailPrice: 15.00,
+      commercialPrice: null
+    }),
+    Object.freeze({
+      id: 'medium-top',
+      name: 'Medium Flat Rate Box (Top-Load)',
+      shortName: 'Medium Top',
+      dims: [11, 8.5, 5.5],
+      dimLabel: '11" × 8-1/2" × 5-1/2"',
+      kind: 'rigid',
+      retailPrice: 25.80,
+      commercialPrice: 22.02
+    }),
+    Object.freeze({
+      id: 'medium-side',
+      name: 'Medium Flat Rate Box (Side-Load)',
+      shortName: 'Medium Side',
+      dims: [13.625, 11.875, 3.375],
+      dimLabel: '13-5/8" × 11-7/8" × 3-3/8"',
+      kind: 'rigid',
+      retailPrice: 25.80,
+      commercialPrice: 22.02
+    }),
+    Object.freeze({
+      id: 'large-box',
+      name: 'Large Flat Rate Box',
+      shortName: 'Large Box',
+      dims: [12, 11.75, 5.5],
+      dimLabel: '12" × 11-3/4" × 5-1/2"',
+      kind: 'rigid',
+      retailPrice: 36.10,
+      commercialPrice: 32.75
+    })
+  ]);
+
+  function toPositive(val) {
+    const n = Number(val);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }
+
+  function toNonNegative(val) {
+    if (val === '' || val === null || val === undefined) return null;
+    const n = Number(val);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  }
+
+  function checkContainerFit(itemSortedDesc, weightLb, container) {
+    const overWeight = weightLb !== null && weightLb > FLAT_RATE_MAX_LB;
+    const [iL, iW, iH] = itemSortedDesc;
+    const boxSorted = [...container.dims].sort((a, b) => b - a);
+
+    if (container.kind === 'envelope') {
+      // Soft mailer: item thickness consumes width/length gusset when flaps fold shut.
+      const maxThickness = 1.5;
+      const effL = iL + iH;
+      const effW = iW + iH;
+      const dL = 12.25 - effL;
+      const dW = 9.25 - effW;
+      const dH = maxThickness - iH;
+      const minClearance = Math.min(dL, dW, dH);
+      const fitsDims = minClearance >= 0;
+      return {
+        ...container,
+        fits: fitsDims && !overWeight,
+        fitsDims,
+        overWeight,
+        minClearance: Number(minClearance.toFixed(3)),
+        overBy: fitsDims ? 0 : Number(Math.abs(minClearance).toFixed(2)),
+        approx: true
+      };
+    }
+
+    const deltas = [
+      boxSorted[0] - iL,
+      boxSorted[1] - iW,
+      boxSorted[2] - iH
+    ];
+    const minClearance = Math.min(...deltas);
+    const fitsDims = minClearance >= 0;
+    return {
+      ...container,
+      fits: fitsDims && !overWeight,
+      fitsDims,
+      overWeight,
+      minClearance: Number(minClearance.toFixed(3)),
+      overBy: fitsDims ? 0 : Number(Math.abs(minClearance).toFixed(2)),
+      approx: false
+    };
+  }
+
+  function analyzePackage(input) {
+    const L = toPositive(input?.length);
+    const W = toPositive(input?.width);
+    const H = toPositive(input?.height);
+    const rawWeight = toNonNegative(input?.weightLb);
+    const divisor = input?.divisor === 166 ? 166 : 139;
+
+    if (L === null || W === null || H === null) {
+      return {
+        ready: false,
+        divisor,
+        weightLb: rawWeight,
+        flatRate: FLAT_RATE_CONTAINERS.map(c => ({
+          ...c,
+          fits: false,
+          fitsDims: false,
+          overWeight: rawWeight !== null && rawWeight > FLAT_RATE_MAX_LB,
+          minClearance: null,
+          overBy: null,
+          recommended: false,
+          approx: c.kind === 'envelope'
+        }))
+      };
+    }
+
+    const roundedL = Math.ceil(L);
+    const roundedW = Math.ceil(W);
+    const roundedH = Math.ceil(H);
+    const wasRounded = roundedL !== L || roundedW !== W || roundedH !== H;
+    const volumeCuIn = roundedL * roundedW * roundedH;
+    const volumeCuFt = volumeCuIn / USPS_DIM_THRESHOLD_CU_IN;
+    const uspsExempt = volumeCuIn <= USPS_DIM_THRESHOLD_CU_IN;
+
+    const dim139 = Math.ceil(volumeCuIn / 139);
+    const dim166 = Math.ceil(volumeCuIn / 166);
+    const activeDimLb = divisor === 166 ? dim166 : dim139;
+
+    const actualLb = rawWeight ?? 0;
+    const actualBilledLb = actualLb > 0 ? Math.ceil(actualLb) : 0;
+    const billableLb = Math.max(actualBilledLb, activeDimLb);
+    const surchargeLb = rawWeight !== null ? Math.max(0, activeDimLb - actualBilledLb) : null;
+
+    const upsFedexBillable = Math.max(actualBilledLb, dim139);
+    const upsRetailBillable = Math.max(actualBilledLb, dim166);
+    const uspsBillable = uspsExempt ? actualBilledLb : Math.max(actualBilledLb, dim139);
+
+    const itemSorted = [L, W, H].sort((a, b) => b - a);
+    const flatRateRaw = FLAT_RATE_CONTAINERS.map(c => checkContainerFit(itemSorted, rawWeight, c));
+    const bestFit = flatRateRaw.find(c => c.fits) || null;
+    const flatRate = flatRateRaw.map(c => ({
+      ...c,
+      recommended: bestFit ? c.id === bestFit.id : false
+    }));
+
+    return {
+      ready: true,
+      exactDims: [L, W, H],
+      roundedDims: [roundedL, roundedW, roundedH],
+      wasRounded,
+      volumeCuIn,
+      volumeCuFt,
+      uspsExempt,
+      divisor,
+      weightLb: rawWeight,
+      actualBilledLb,
+      dim139,
+      dim166,
+      activeDimLb,
+      billableLb,
+      surchargeLb,
+      hasSurcharge: surchargeLb !== null && surchargeLb > 0,
+      upsFedexBillable,
+      upsRetailBillable,
+      uspsBillable,
+      flatRate,
+      bestFitId: bestFit ? bestFit.id : null
+    };
+  }
+
+  const api = Object.freeze({
+    USPS_DIM_THRESHOLD_CU_IN,
+    FLAT_RATE_MAX_LB,
+    FLAT_RATE_CONTAINERS,
+    analyzePackage
+  });
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  } else {
+    root.ShipBoxCalc = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STORAGE_KEY = 'us-ship-box.state.v1';
+const DEFAULT_STATE = { l: '14', w: '10', h: '8', wt: '3', div: 139 };
+
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastMsg = el('toastMsg');
+const toastUndo = el('toastUndo');
+
+let toastTimer = 0;
+let undoSnapshot = null;
+let state = { ...DEFAULT_STATE };
+
+function showToast(message, options = {}) {
+  if (!toast || !toastMsg) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastMsg.textContent = String(message ?? '');
+  if (toastUndo) {
+    if (typeof options.onUndo === 'function') {
+      toastUndo.hidden = false;
+      toastUndo.onclick = () => {
+        options.onUndo();
+        hideToast();
+      };
+    } else {
+      toastUndo.hidden = true;
+      toastUndo.onclick = null;
+    }
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+function hideToast() {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.classList.remove('show');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function translate() {
+  const t = messages.en;
+  document.documentElement.lang = 'en';
+  document.documentElement.dir = 'ltr';
+  el('help').setAttribute('aria-label', t.help);
+  el('close').setAttribute('aria-label', t.close);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key]) node.textContent = t[key];
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'us-ship-box', v: ver, lang: 'en' });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+}
+
+function cleanNumStr(val, maxVal) {
+  if (val === null || val === undefined) return '';
+  const trimmed = String(val).trim();
+  if (!trimmed) return '';
+  const n = Number(trimmed);
+  if (!Number.isFinite(n) || n < 0 || n > maxVal) return '';
+  return trimmed;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:us-ship-box:v001:' + STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.schemaVersion === 1) {
+        state = {
+          l: cleanNumStr(parsed.l, 150),
+          w: cleanNumStr(parsed.w, 150),
+          h: cleanNumStr(parsed.h, 150),
+          wt: cleanNumStr(parsed.wt, 150),
+          div: parsed.div === 166 ? 166 : 139
+        };
+      }
+    }
+  } catch {}
+
+  const hash = location.hash ? location.hash.slice(1) : '';
+  if (hash) {
+    const params = new URLSearchParams(hash);
+    if (params.has('l') || params.has('w') || params.has('h')) {
+      const l = cleanNumStr(params.get('l'), 150);
+      const w = cleanNumStr(params.get('w'), 150);
+      const h = cleanNumStr(params.get('h'), 150);
+      const wt = cleanNumStr(params.get('wt'), 150);
+      const div = params.get('div') === '166' ? 166 : 139;
+      if (l && w && h) {
+        state = { l, w, h, wt, div };
+      }
+    }
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:us-ship-box:v001:' + STORAGE_KEY, JSON.stringify({ schemaVersion: 1, ...state }));
+  } catch {}
+}
+
+function syncInputsFromState() {
+  el('dimL').value = state.l;
+  el('dimW').value = state.w;
+  el('dimH').value = state.h;
+  el('weightLb').value = state.wt;
+  el('div139').setAttribute('aria-pressed', String(state.div === 139));
+  el('div166').setAttribute('aria-pressed', String(state.div === 166));
+}
+
+function renderFlatRateList(items, ready) {
+  const list = el('flatRateList');
+  list.replaceChildren();
+  for (const item of items) {
+    const li = document.createElement('li');
+    li.className = 'flatrate-item' + (ready && item.recommended ? ' recommended' : '');
+
+    const info = document.createElement('div');
+    info.className = 'flatrate-info';
+    const name = document.createElement('span');
+    name.className = 'flatrate-name';
+    name.textContent = item.name;
+    const dims = document.createElement('span');
+    dims.className = 'flatrate-dims';
+    const priceNote = item.commercialPrice
+      ? ` · $${item.commercialPrice.toFixed(2)} comm / $${item.retailPrice.toFixed(2)} retail`
+      : ` · $${item.retailPrice.toFixed(2)} retail`;
+    dims.textContent = item.dimLabel + priceNote;
+    info.append(name, dims);
+
+    const badge = document.createElement('span');
+    if (!ready) {
+      badge.className = 'fit-badge no-fit';
+      badge.textContent = '—';
+    } else if (item.overWeight) {
+      badge.className = 'fit-badge no-fit';
+      badge.textContent = 'Over 70 lb';
+    } else if (item.fits) {
+      badge.className = 'fit-badge ' + (item.recommended ? 'fits' : 'fits-alt');
+      const margin = item.minClearance.toFixed(2).replace(/\.?0+$/, '');
+      badge.textContent = item.recommended
+        ? (item.approx ? 'Best fit (approx)' : `Best fit (+${margin}")`)
+        : (item.approx ? 'Approx fit' : `Fits (+${margin}")`);
+    } else {
+      badge.className = 'fit-badge no-fit';
+      badge.textContent = `+${item.overBy}" over`;
+    }
+
+    li.append(info, badge);
+    list.append(li);
+  }
+}
+
+let lastAnalysis = null;
+
+function render() {
+  const res = ShipBoxCalc.analyzePackage({
+    length: state.l,
+    width: state.w,
+    height: state.h,
+    weightLb: state.wt,
+    divisor: state.div
+  });
+  lastAnalysis = res;
+
+  const badge = el('surchargeBadge');
+  if (!res.ready) {
+    el('billableOut').textContent = '—';
+    el('billableSub').textContent = 'Enter box length, width, and height in inches.';
+    badge.className = 'status-pill neutral';
+    badge.textContent = 'Waiting for dimensions';
+    el('roundedOut').textContent = '—';
+    el('volumeOut').textContent = '—';
+    el('uspsRuleOut').textContent = '—';
+    el('upsFedexOut').textContent = '—';
+    el('upsRetailOut').textContent = '—';
+    el('uspsOut').textContent = '—';
+    renderFlatRateList(res.flatRate, false);
+    return;
+  }
+
+  el('billableOut').textContent = `${res.billableLb} lb`;
+  if (res.weightLb === null) {
+    el('billableSub').textContent = `DIM weight ${res.activeDimLb} lb (÷${res.divisor}). Add actual weight to check surcharge.`;
+    badge.className = 'status-pill neutral';
+    badge.textContent = `DIM ${res.activeDimLb} lb`;
+  } else if (res.hasSurcharge) {
+    el('billableSub').textContent = `Actual ${res.actualBilledLb} lb billed → DIM ${res.activeDimLb} lb (÷${res.divisor})`;
+    badge.className = 'status-pill warn';
+    badge.textContent = `DIM Surcharge +${res.surchargeLb} lb`;
+  } else {
+    el('billableSub').textContent = `Actual ${res.actualBilledLb} lb ≥ DIM ${res.activeDimLb} lb (÷${res.divisor})`;
+    badge.className = 'status-pill ok';
+    badge.textContent = 'No DIM Surcharge';
+  }
+
+  el('roundedOut').textContent = res.roundedDims.join('×') + ' in' + (res.wasRounded ? ' (ceil)' : '');
+  el('volumeOut').textContent = `${res.volumeCuIn.toLocaleString('en-US')} in³ (${res.volumeCuFt.toFixed(2)} ft³)`;
+  el('uspsRuleOut').textContent = res.uspsExempt ? 'Exempt (≤ 1,728)' : 'DIM applies (> 1,728)';
+
+  el('upsFedexOut').textContent = `${res.upsFedexBillable} lb (DIM ${res.dim139} lb)`;
+  el('upsRetailOut').textContent = `${res.upsRetailBillable} lb (DIM ${res.dim166} lb)`;
+  el('uspsOut').textContent = res.uspsExempt
+    ? `${res.uspsBillable} lb (Actual, no DIM)`
+    : `${res.uspsBillable} lb (DIM ${res.dim139} lb)`;
+
+  renderFlatRateList(res.flatRate, true);
+}
+
+function updateFromInputs() {
+  state.l = el('dimL').value;
+  state.w = el('dimW').value;
+  state.h = el('dimH').value;
+  state.wt = el('weightLb').value;
+  saveState();
+  render();
+}
+
+function buildShareSummary() {
+  if (!lastAnalysis || !lastAnalysis.ready) {
+    return 'DIM Weight Checker (US) — Calculate UPS/FedEx/USPS DIM weight & Flat Rate box fit.';
+  }
+  const r = lastAnalysis;
+  const best = r.flatRate.find(c => c.recommended);
+  const fitText = best ? `Fits USPS ${best.shortName}` : 'Does not fit standard Flat Rate boxes';
+  const wtPart = r.weightLb !== null ? `${r.weightLb} lb actual → ` : '';
+  const surPart = r.hasSurcharge ? ` (DIM surcharge +${r.surchargeLb} lb)` : '';
+  const hash = `#l=${encodeURIComponent(state.l)}&w=${encodeURIComponent(state.w)}&h=${encodeURIComponent(state.h)}&wt=${encodeURIComponent(state.wt)}&div=${state.div}`;
+  const base = location.protocol === 'file:' ? 'https://peterkuo.github.io/us-ship-box/' : location.href.split('#')[0];
+  return `Package ${state.l}×${state.w}×${state.h} in (${wtPart}${r.billableLb} lb billable at ÷${r.divisor}${surPart}) · ${fitText}\n${base}${hash}`;
+}
+
+async function handleShare() {
+  const summary = buildShareSummary();
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: 'DIM Weight Checker', text: summary });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(summary);
+      showToast(messages.en.copied);
+      return;
+    } catch {}
+  }
+  showToast('Copy from summary: ' + summary.split('\n')[0], { durationMs: 3600 });
+}
+
+function hasActiveWork() {
+  return Boolean(state.l || state.w || state.h || state.wt);
+}
+
+el('version').textContent = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' · Beta';
+el('help').onclick = () => dialog.showModal();
+
+for (const id of ['dimL', 'dimW', 'dimH', 'weightLb']) {
+  el(id).addEventListener('input', updateFromInputs);
+}
+
+el('div139').onclick = () => {
+  state.div = 139;
+  syncInputsFromState();
+  saveState();
+  render();
+};
+
+el('div166').onclick = () => {
+  state.div = 166;
+  syncInputsFromState();
+  saveState();
+  render();
+};
+
+el('presetTrap').onclick = () => {
+  state = { l: '14', w: '10', h: '8', wt: '3', div: 139 };
+  syncInputsFromState();
+  saveState();
+  render();
+};
+
+el('presetFit').onclick = () => {
+  state = { l: '10', w: '8', h: '4', wt: '5', div: 139 };
+  syncInputsFromState();
+  saveState();
+  render();
+};
+
+el('clearBtn').onclick = () => {
+  const prev = { ...state };
+  if (!prev.l && !prev.w && !prev.h && !prev.wt) return;
+  undoSnapshot = prev;
+  state = { l: '', w: '', h: '', wt: '', div: state.div };
+  syncInputsFromState();
+  saveState();
+  render();
+  showToast(messages.en.cleared, {
+    durationMs: 4200,
+    onUndo: () => {
+      if (!undoSnapshot) return;
+      state = { ...undoSnapshot };
+      undoSnapshot = null;
+      syncInputsFromState();
+      saveState();
+      render();
+    }
+  });
+};
+
+el('shareBtn').onclick = handleShare;
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error occurred. Tap Clear or reload.', { durationMs: 4000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected action error. Please try again.', { durationMs: 4000 });
+});
+
+translate();
+loadState();
+syncInputsFromState();
+render();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'us-ship-box-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

@@ -42,3 +42,5 @@ node ../webapp-kit/tools/stability-smoke.mjs us-ship-box
 - `node ../webapp-kit/tools/stability-lint.mjs us-ship-box --strict`：PASS（0 error, 0 warn）
 - `node ../webapp-kit/tools/stability-smoke.mjs us-ship-box`：PASS（5/5 gates）
 - 手機 `390×844` Hit-Test 與 `file://` `offline.html` 實開互動：PASS（0 overflow、0 遮擋、所有按鈕 ≥ 44×44px）
+
+- 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。

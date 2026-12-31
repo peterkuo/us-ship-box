@@ -37,7 +37,8 @@ const messages = {
     cleared: 'Inputs cleared.',
     undo: 'Undo',
     presetDimTrap: '14×10×8 · 3 lb',
-    presetMedium: '10×8×4 · 5 lb'
+    presetMedium: '10×8×4 · 5 lb',
+    shareApp: "Share this app"
   }
 };
 
